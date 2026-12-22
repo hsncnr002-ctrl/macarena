@@ -1,3 +1,4 @@
+
 export default async function handler(req, res) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -16,23 +17,11 @@ export default async function handler(req, res) {
     if (type === "live") {
       params.set("live", "all");
     } else {
-      const today = new Date();
-      const end = new Date(today);
-      end.setDate(end.getDate() + 4);
-
-      const fmt = d => new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Europe/Istanbul",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-      }).format(d);
-
-      params.set("from", fmt(today));
-      params.set("to", fmt(end));
+      params.set("next", "100");
     }
 
     const response = await fetch(
-      `https://v3.football.api-sports.io/fixtures?${params}`,
+      `https://v3.football.api-sports.io/fixtures?${params.toString()}`,
       { headers: { "x-apisports-key": key } }
     );
 
@@ -47,7 +36,12 @@ export default async function handler(req, res) {
       });
     }
 
-    res.setHeader("Cache-Control", "s-maxage=600, stale-while-revalidate=300");
+    res.setHeader(
+      "Cache-Control",
+      type === "live"
+        ? "s-maxage=30, stale-while-revalidate=30"
+        : "s-maxage=600, stale-while-revalidate=300"
+    );
 
     return res.status(200).json({
       success: true,
@@ -55,6 +49,8 @@ export default async function handler(req, res) {
     });
 
   } catch (error) {
-    return res.status(500).json({ error: "Sunucu bağlantı hatası." });
+    return res.status(500).json({
+      error: "Sunucu bağlantı hatası."
+    });
   }
 }
