@@ -26,22 +26,16 @@ input{width:100%;padding:12px;margin:7px 0 13px;background:#0b1629;color:white;b
 label{font-size:13px;color:#b9c7dc}
 .match{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .teams{font-weight:bold;font-size:17px}
-.match-info{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.score{font-size:21px;font-weight:bold;color:#38d996}
-.status{font-size:12px;color:#38d996;font-weight:bold}
-.odds{display:flex;gap:7px}
-.odds button{min-width:48px}
+.score{font-size:22px;font-weight:bold;color:#38d996}
 .green{color:#38d996}
 .red{color:#ff8585}
-.empty{padding:20px;text-align:center;color:#9eacc4;background:#142139;border-radius:12px}
-.hidden{display:none!important}
 footer{text-align:center;color:#71819b;padding:30px}
-@media(max-width:600px){
- header{align-items:flex-start}
- .match{align-items:flex-start}
- .odds{width:100%}
- .odds button{flex:1}
-}
+.status{display:inline-block;padding:5px 9px;border-radius:7px;background:#263b54;color:#c9d8ee;font-size:12px}
+.live{background:#642d37;color:#ffb5b5}
+.teamline{display:flex;align-items:center;gap:8px;margin:8px 0}
+.teamline img{width:23px;height:23px;object-fit:contain}
+.refresh{margin:10px 0 18px}
+@media(max-width:600px){header{align-items:flex-start}.match{align-items:flex-start}}
 </style>
 </head>
 <body>
@@ -66,32 +60,27 @@ footer{text-align:center;color:#71819b;padding:30px}
     <p>Hesap bakiyen: <strong class="green" id="topBalance">1000</strong> sanal puan</p>
   </div>
   <h2>Canlı Maçlar</h2>
-  <div id="homeLive"><div class="empty">Maçlar yükleniyor...</div></div>
-  <h2>Yaklaşan Maçlar</h2>
-  <div id="homeUpcoming"><div class="empty">Fikstür yükleniyor...</div></div>
-  <p class="muted" id="lastUpdate"></p>
+  <div id="homeMatches"><p class="muted">Maçlar yükleniyor...</p></div>
 </section>
 
 <section id="live">
   <h2>Canlı Maçlar</h2>
-  <p class="muted">API-Football canlı maç verileri.</p>
-  <div id="liveMatches"><div class="empty">Canlı maçlar yükleniyor...</div></div>
+  <button class="primary refresh" onclick="loadLive()">Canlı Maçları Yenile</button>
+  <div id="liveMatches"><p class="muted">Maçlar yükleniyor...</p></div>
 </section>
 
 <section id="program">
   <h2>Maç Programı</h2>
-  <p class="muted">Bugünden itibaren önümüzdeki 4 günlük fikstür.</p>
-  <div id="programMatches"><div class="empty">Fikstür yükleniyor...</div></div>
+  <p class="muted">Bugünden sonraki 3 günün maç programı.</p>
+  <button class="primary refresh" onclick="loadUpcoming()">Programı Yenile</button>
+  <div id="programMatches"><p class="muted">Fikstür yükleniyor...</p></div>
 </section>
 
 <section id="coupon">
   <h2>Sanal Kuponum</h2>
   <div class="card">
-    <p>Seçimlerin: <strong id="couponCount">0</strong></p>
-    <div id="couponSelections" class="muted">Henüz seçim yapmadın.</div>
-    <p class="muted">Bu alan sanal puan simülasyonudur. Gerçek para kullanılmaz.</p>
-    <p id="couponMessage"></p>
-    <button onclick="clearCoupon()">Seçimleri Temizle</button>
+    <p>Kupon simülasyonu henüz etkinleştirilmedi.</p>
+    <p class="muted">Bu sistem yalnızca sanal puan simülasyonudur. Gerçek para kullanılmaz; para yatırma veya çekme yapılmaz.</p>
   </div>
 </section>
 
@@ -112,7 +101,7 @@ footer{text-align:center;color:#71819b;padding:30px}
   <h2>Yönetim Paneli</h2>
   <div class="card">
     <p id="adminInfo">Yönetici hesabıyla giriş yapmalısın.</p>
-    <p class="muted">Yönetici işlemleri güvenli sunucu fonksiyonları bağlandıktan sonra açılacaktır.</p>
+    <p class="muted">Yönetim işlemleri güvenli sunucu fonksiyonları bağlandıktan sonra açılacaktır.</p>
   </div>
 </section>
 
@@ -151,13 +140,8 @@ const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser=null;
 let profile=null;
-let selections=[];
 let liveMatches=[];
 let upcomingMatches=[];
-let allMatches=[];
-
-const liveStatuses=["1H","HT","2H","ET","BT","P","LIVE","INT","SUSP"];
-const finishedStatuses=["FT","AET","PEN","CANC","PST","ABD","AWD","WO"];
 
 function showPage(id,btn){
   document.querySelectorAll("main section").forEach(x=>x.classList.remove("active"));
@@ -166,195 +150,129 @@ function showPage(id,btn){
   if(btn)btn.classList.add("active");
 }
 
-function escapeHTML(value){
-  return String(value??"").replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  }[c]));
-}
-
-function turkeyDate(offset=0){
-  const parts=new Intl.DateTimeFormat("en-CA",{
-    timeZone:"Europe/Istanbul",
-    year:"numeric",month:"2-digit",day:"2-digit"
-  }).format(new Date());
-  const d=new Date(parts+"T12:00:00Z");
-  d.setUTCDate(d.getUTCDate()+offset);
-  return d.toISOString().slice(0,10);
-}
-
-function formatTime(date){
-  if(!date)return "Saat bilgisi yok";
-  return new Intl.DateTimeFormat("tr-TR",{
-    timeZone:"Europe/Istanbul",
-    day:"2-digit",month:"2-digit",
-    hour:"2-digit",minute:"2-digit"
-  }).format(new Date(date));
-}
-
-function statusText(status){
-  const map={
-    NS:"Başlamadı",TBD:"Saat bekleniyor",
-    "1H":"İlk Yarı",HT:"Devre Arası",
-    "2H":"İkinci Yarı",ET:"Uzatmalar",
-    BT:"Uzatma Arası",P:"Penaltılar",
-    LIVE:"Canlı",FT:"Maç Bitti",
-    AET:"Uzatmalarda Bitti",PEN:"Penaltılarla Bitti",
-    PST:"Ertelendi",CANC:"İptal",
-    SUSP:"Durduruldu",INT:"Kesintiye Uğradı",
-    ABD:"Yarıda Kaldı",AWD:"Hükmen",WO:"Hükmen"
-  };
-  return map[status]||status||"Durum bilinmiyor";
+function getDate(offset=0){
+  const d=new Date();
+  d.setDate(d.getDate()+offset);
+  const y=d.getFullYear();
+  const m=String(d.getMonth()+1).padStart(2,"0");
+  const day=String(d.getDate()).padStart(2,"0");
+  return `${y}-${m}-${day}`;
 }
 
 function normalizeMatch(m){
-  const f=m.fixture||{};
+  const fixture=m.fixture||{};
   const teams=m.teams||{};
-  const status=f.status||{};
+  const league=m.league||{};
+  const goals=m.goals||{};
+  const status=fixture.status||{};
+  const date=fixture.date?new Date(fixture.date):null;
+
   return {
-    id:f.id,
+    id:fixture.id,
     home:teams.home?.name||"Ev Sahibi",
     away:teams.away?.name||"Deplasman",
     homeLogo:teams.home?.logo||"",
     awayLogo:teams.away?.logo||"",
-    league:m.league?.name||"",
-    country:m.league?.country||"",
-    date:f.date,
-    status:status.short||"",
-    statusLong:status.long||"",
+    homeScore:goals.home,
+    awayScore:goals.away,
+    league:league.name||"",
+    country:league.country||"",
+    status:status.long||"Programlandı",
+    shortStatus:status.short||"",
     minute:status.elapsed,
-    homeScore:m.goals?.home,
-    awayScore:m.goals?.away
+    date:date&&!isNaN(date)?date.toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""
   };
 }
 
+function safeImage(url){
+  if(!url)return "";
+  return `<img src="${url}" alt="" onerror="this.style.display='none'">`;
+}
+
 function matchHTML(m){
-  const isLive=liveStatuses.includes(m.status);
-  const score=(m.homeScore!==null&&m.homeScore!==undefined)
-    ? `<div class="score">${m.homeScore} - ${m.awayScore}</div>`
-    : "";
-  const minute=isLive&&m.minute!==null&&m.minute!==undefined
-    ? ` · ${m.minute}'`
-    : "";
-  const logo=(url,name)=>url
-    ? `<img src="${escapeHTML(url)}" alt="" style="width:25px;height:25px;object-fit:contain;vertical-align:middle;margin-right:6px">`
-    : "";
-  const buttons=isLive||finishedStatuses.includes(m.status)?"":`
-    <div class="odds">
-      <button onclick="addSelection(${Number(m.id)},'1')">1</button>
-      <button onclick="addSelection(${Number(m.id)},'X')">X</button>
-      <button onclick="addSelection(${Number(m.id)},'2')">2</button>
-    </div>`;
+  const isLive=["1H","2H","HT","ET","P","LIVE","BT"].includes(m.shortStatus);
+  const score=(m.homeScore!==null&&m.homeScore!==undefined&&m.awayScore!==null&&m.awayScore!==undefined)
+    ? `<div class="score">${m.homeScore} - ${m.awayScore}</div>` : "";
+  const minute=m.minute!==null&&m.minute!==undefined?` · ${m.minute}'`:"";
 
   return `<div class="card">
     <div class="match">
-      <div>
-        <div class="teams">
-          ${logo(m.homeLogo,m.home)}${escapeHTML(m.home)}
-          <span class="muted"> - </span>
-          ${logo(m.awayLogo,m.away)}${escapeHTML(m.away)}
-        </div>
-        <p class="muted">${escapeHTML(m.league)}${m.country?" · "+escapeHTML(m.country):""}</p>
-        <p class="muted">${formatTime(m.date)} · <span class="status">${escapeHTML(statusText(m.status))}${minute}</span></p>
+      <div style="flex:1;min-width:210px">
+        <div class="muted">${m.country} · ${m.league}</div>
+        <div class="teamline">${safeImage(m.homeLogo)}<strong>${escapeHTML(m.home)}</strong></div>
+        <div class="teamline">${safeImage(m.awayLogo)}<strong>${escapeHTML(m.away)}</strong></div>
+        <p class="muted">${m.date}</p>
       </div>
-      <div class="match-info">${score}${buttons}</div>
+      <div style="text-align:right">
+        ${score}
+        <span class="status ${isLive?'live':''}">${isLive?'CANLI'+minute:escapeHTML(m.status)}</span>
+      </div>
     </div>
   </div>`;
 }
 
-function renderList(elementId,matches,emptyText){
-  const el=document.getElementById(elementId);
-  el.innerHTML=matches.length
-    ?matches.map(matchHTML).join("")
-    :`<div class="empty">${emptyText}</div>`;
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
 }
 
-async function fetchFixtures(url){
+async function getFixtures(url){
   const response=await fetch(url);
-  if(!response.ok)throw new Error("Maç verisi alınamadı ("+response.status+")");
+  if(!response.ok)throw new Error("Sunucu yanıt vermedi ("+response.status+")");
   const data=await response.json();
-  if(!data.success)throw new Error(data.error||"API yanıtı başarısız.");
-  return data.matches||[];
+  if(!data.success)throw new Error(data.error||"Maç verisi alınamadı.");
+  return Array.isArray(data.matches)?data.matches.map(normalizeMatch):[];
 }
 
-async function loadMatches(){
-  const liveBox=document.getElementById("liveMatches");
-  const programBox=document.getElementById("programMatches");
-  liveBox.innerHTML='<div class="empty">Canlı maçlar yükleniyor...</div>';
-  programBox.innerHTML='<div class="empty">Fikstür yükleniyor...</div>';
-
+async function loadLive(){
+  const box=document.getElementById("liveMatches");
+  const home=document.getElementById("homeMatches");
+  box.innerHTML='<p class="muted">Canlı maçlar yükleniyor...</p>';
   try{
-    const livePromise=fetchFixtures("/api/fixtures?type=live");
-    const datePromises=[];
-    for(let i=0;i<4;i++){
-      const date=turkeyDate(i);
-      datePromises.push(fetchFixtures("/api/fixtures?date="+date));
-    }
-
-    const results=await Promise.all([livePromise,...datePromises]);
-    liveMatches=results[0].map(normalizeMatch)
-      .filter(m=>liveStatuses.includes(m.status));
-
-    const unique=new Map();
-    results.slice(1).flat().forEach(raw=>{
-      const m=normalizeMatch(raw);
-      if(m.id)unique.set(m.id,m);
-    });
-
-    allMatches=[...unique.values()].sort((a,b)=>
-      new Date(a.date)-new Date(b.date)
-    );
-
-    upcomingMatches=allMatches.filter(m=>
-      ["NS","TBD"].includes(m.status)
-    );
-
-    renderList("liveMatches",liveMatches,"Şu anda canlı maç bulunmuyor.");
-    renderList("programMatches",upcomingMatches,"Önümüzdeki 4 gün için fikstür bulunamadı.");
-
-    renderList("homeLive",liveMatches.slice(0,5),"Şu anda canlı maç bulunmuyor.");
-    renderList("homeUpcoming",upcomingMatches.slice(0,6),"Yaklaşan maç bulunamadı.");
-
-    document.getElementById("lastUpdate").textContent=
-      "Son güncelleme: "+new Date().toLocaleTimeString("tr-TR");
-
+    liveMatches=await getFixtures("/api/fixtures?type=live");
+    const html=liveMatches.length
+      ?liveMatches.map(matchHTML).join("")
+      :'<p class="muted">Şu anda canlı maç bulunmuyor.</p>';
+    box.innerHTML=html;
+    home.innerHTML=html;
   }catch(error){
-    const message=escapeHTML(error.message);
-    ["liveMatches","programMatches","homeLive","homeUpcoming"].forEach(id=>{
-      document.getElementById(id).innerHTML=
-        `<div class="empty">Maç verisi yüklenemedi: ${message}</div>`;
-    });
+    const message='<p class="red">Canlı maçlar yüklenemedi: '+escapeHTML(error.message)+'</p>';
+    box.innerHTML=message;
+    home.innerHTML=message;
   }
 }
 
-function addSelection(id,outcome){
-  const m=allMatches.find(x=>x.id===id);
-  if(!m)return;
-  selections=selections.filter(x=>x.id!==id);
-  selections.push({
-    id:m.id,
-    match:m.home+" - "+m.away,
-    outcome
+async function loadUpcoming(){
+  const box=document.getElementById("programMatches");
+  box.innerHTML='<p class="muted">Fikstür yükleniyor...</p>';
+
+  const dates=[0,1,2,3].map(getDate);
+  const results=await Promise.allSettled(
+    dates.map(date=>getFixtures("/api/fixtures?date="+date))
+  );
+
+  let all=[];
+  let errors=0;
+
+  results.forEach((result,index)=>{
+    if(result.status==="fulfilled"){
+      all=all.concat(result.value);
+    }else{
+      errors++;
+    }
   });
-  renderCoupon();
-  showPage("coupon",document.querySelectorAll("nav button")[3]);
-}
 
-function renderCoupon(){
-  document.getElementById("couponCount").textContent=selections.length;
-  document.getElementById("couponSelections").innerHTML=selections.length
-    ?selections.map(x=>
-      `<p>${escapeHTML(x.match)}: <strong>${escapeHTML(x.outcome)}</strong></p>`
-    ).join("")
-    :"Henüz seçim yapmadın.";
-  document.getElementById("couponMessage").textContent=
-    selections.length
-    ?"Seçimlerin hazır. Kupon kaydı ve puan düşümü güvenli sunucu işlemi eklenince etkinleştirilecek."
-    :"";
-}
+  const unique=new Map();
+  all.forEach(m=>{if(m.id)unique.set(m.id,m);});
+  upcomingMatches=Array.from(unique.values()).sort((a,b)=>a.date.localeCompare(b.date));
 
-function clearCoupon(){
-  selections=[];
-  renderCoupon();
+  if(upcomingMatches.length){
+    box.innerHTML=upcomingMatches.map(matchHTML).join("")+
+      (errors?'<p class="muted">Bazı günlerin fikstürü alınamadı; gelen maçlar gösteriliyor.</p>':"");
+  }else{
+    box.innerHTML='<p class="red">Yaklaşan maç verileri şu anda alınamıyor. Daha sonra tekrar deneyebilirsin.</p>';
+  }
 }
 
 async function register(){
@@ -370,9 +288,8 @@ async function register(){
   const {error}=await db.auth.signUp({
     email,password,options:{data:{username}}
   });
-  msg.textContent=error
-    ?"Kayıt hatası: "+error.message
-    :"Kayıt isteği başarılı. E-posta doğrulaması istenirse gelen kutunu kontrol et.";
+  msg.textContent=error?"Kayıt hatası: "+error.message:
+    "Kayıt isteği başarılı. E-posta doğrulaması istenirse gelen kutunu kontrol et.";
 }
 
 async function login(){
@@ -381,10 +298,7 @@ async function login(){
   const msg=document.getElementById("authMessage");
   msg.textContent="Giriş yapılıyor...";
   const {data,error}=await db.auth.signInWithPassword({email,password});
-  if(error){
-    msg.textContent="Giriş hatası: "+error.message;
-    return;
-  }
+  if(error){msg.textContent="Giriş hatası: "+error.message;return;}
   currentUser=data.user;
   await loadProfile();
   msg.textContent="Giriş başarılı.";
@@ -395,25 +309,15 @@ async function loadProfile(){
   if(!currentUser)return;
   const {data,error}=await db.from("profiles")
     .select("username,balance,is_admin")
-    .eq("id",currentUser.id)
-    .maybeSingle();
-
-  if(error){
-    console.error(error);
-    return;
-  }
-
+    .eq("id",currentUser.id).maybeSingle();
+  if(error){console.error(error);return;}
   profile=data;
   if(!profile){
-    document.getElementById("accountName").textContent=
-      "Profil henüz oluşmadı. Biraz sonra tekrar giriş yap.";
+    document.getElementById("accountName").textContent="Profil henüz oluşmadı. Biraz sonra tekrar giriş yap.";
     return;
   }
-
-  document.getElementById("accountName").textContent=
-    "Hoş geldin, "+profile.username;
-  document.getElementById("accountBalance").textContent=
-    profile.balance+" sanal puan";
+  document.getElementById("accountName").textContent="Hoş geldin, "+profile.username;
+  document.getElementById("accountBalance").textContent=profile.balance+" sanal puan";
   document.getElementById("topBalance").textContent=profile.balance;
   document.getElementById("adminInfo").textContent=profile.is_admin
     ?"Yönetici hesabı doğrulandı. Yönetim işlemleri henüz etkin değil."
@@ -437,9 +341,12 @@ db.auth.getSession().then(async({data})=>{
   }
 });
 
-renderCoupon();
-loadMatches();
-setInterval(loadMatches,60000);
+loadLive();
+loadUpcoming();
+
+// API ücretsiz kullanım sınırını korumak için otomatik yenileme aralıkları uzun tutulur.
+setInterval(loadLive,5*60*1000);
+setInterval(loadUpcoming,30*60*1000);
 </script>
 </body>
 </html>
