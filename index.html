@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Macarena | Canlı Maç Merkezi</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#edf2ff;font-family:Arial,sans-serif}
+header{background:#111c30;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #263650;flex-wrap:wrap;gap:12px}
+.logo{font-size:26px;font-weight:900;color:#38d996}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+button{background:#1c2b43;color:#fff;border:1px solid #344762;border-radius:9px;padding:10px 14px;cursor:pointer}
+button:hover{background:#29415f}
+button.active,.primary{background:#087d59;border-color:#087d59}
+main{max-width:1150px;margin:25px auto;padding:0 16px}
+section{display:none}
+section.active{display:block}
+h2{margin-top:0}
+.card{background:#142139;border:1px solid #2b3d59;border-radius:14px;padding:18px;margin-bottom:15px}
+.muted{color:#9eacc4;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+input{width:100%;padding:12px;margin:7px 0 13px;background:#0b1629;color:white;border:1px solid #344762;border-radius:8px}
+label{font-size:13px;color:#b9c7dc}
+.match{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.teams{font-weight:bold;font-size:17px}
+.odds{display:flex;gap:7px}
+.odds button{min-width:55px}
+.green{color:#38d996}
+.red{color:#ff8585}
+.hidden{display:none!important}
+footer{text-align:center;color:#71819b;padding:30px}
+@media(max-width:600px){header{align-items:flex-start}.match{align-items:flex-start}.odds{width:100%}.odds button{flex:1}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">◈ MACARENA</div>
+  <nav>
+    <button class="active" onclick="showPage('home',this)">Ana Sayfa</button>
+    <button onclick="showPage('live',this)">Canlı</button>
+    <button onclick="showPage('program',this)">Maç Programı</button>
+    <button onclick="showPage('coupon',this)">Kuponum</button>
+    <button onclick="showPage('account',this)">Hesabım</button>
+    <button onclick="showPage('admin',this)">Yönetim</button>
+    <button onclick="showPage('auth',this)">Giriş / Kayıt</button>
+  </nav>
+</header>
+
+<main>
+<section id="home" class="active">
+  <div class="card">
+    <h2>Macarena'ya Hoş Geldin</h2>
+    <p class="muted">Maçları takip et, sanal puanlarınla kupon simülasyonunu dene.</p>
+    <p>Hesap bakiyen: <strong class="green" id="topBalance">1000</strong> sanal puan</p>
+  </div>
+  <h2>Öne Çıkan Maçlar</h2>
+  <div id="homeMatches"></div>
+</section>
+
+<section id="live">
+  <h2>Canlı Maçlar</h2>
+  <p class="muted">Canlı veri bağlantısı kurulana kadar örnek gösterimdir.</p>
+  <div id="liveMatches"></div>
+</section>
+
+<section id="program">
+  <h2>Maç Programı</h2>
+  <p class="muted">Aşağıdaki karşılaşmalar örnek gösterimdir, gerçek fikstür değildir.</p>
+  <div id="programMatches"></div>
+</section>
+
+<section id="coupon">
+  <h2>Sanal Kuponum</h2>
+  <div class="card">
+    <p>Seçimlerin: <strong id="couponCount">0</strong></p>
+    <div id="couponSelections" class="muted">Henüz seçim yapmadın.</div>
+    <label>Kaç sanal puan kullanacaksın?</label>
+    <input type="number" id="stake" min="1" value="100">
+    <button class="primary" onclick="placeCoupon()">Kuponu Onayla</button>
+    <p class="muted">Bu özellik sanal puan simülasyonudur. Gerçek para kullanılmaz, yatırma veya çekme yapılmaz.</p>
+    <p id="couponMessage"></p>
+  </div>
+</section>
+
+<section id="account">
+  <h2>Hesabım</h2>
+  <div class="card">
+    <p id="accountName">Giriş yapılmadı.</p>
+    <p>Sanal puan bakiyesi: <strong class="green" id="accountBalance">-</strong></p>
+    <button onclick="logout()">Çıkış Yap</button>
+  </div>
+  <div class="card">
+    <h3>Hesap Bilgisi</h3>
+    <p class="muted">Bakiye yalnızca sanal puandır. Paraya çevrilemez ve çekilemez.</p>
+  </div>
+</section>
+
+<section id="admin">
+  <h2>Yönetim Paneli</h2>
+  <div class="card">
+    <p id="adminInfo">Yönetici hesabıyla giriş yapmalısın.</p>
+    <p class="muted">Yönetici işlemleri güvenli sunucu fonksiyonları bağlandıktan sonra açılacaktır.</p>
+  </div>
+</section>
+
+<section id="auth">
+  <h2>Giriş / Kayıt</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Giriş Yap</h3>
+      <label>E-posta</label>
+      <input id="loginEmail" type="email" placeholder="E-posta adresin">
+      <label>Şifre</label>
+      <input id="loginPassword" type="password" placeholder="Şifren">
+      <button class="primary" onclick="login()">Giriş Yap</button>
+    </div>
+    <div class="card">
+      <h3>Yeni Hesap Oluştur</h3>
+      <label>Kullanıcı adı</label>
+      <input id="regUsername" placeholder="Kullanıcı adın">
+      <label>E-posta</label>
+      <input id="regEmail" type="email" placeholder="E-posta adresin">
+      <label>Şifre</label>
+      <input id="regPassword" type="password" placeholder="En az 6 karakter">
+      <button class="primary" onclick="register()">Kayıt Ol</button>
+    </div>
+  </div>
+  <p id="authMessage"></p>
+</section>
+</main>
+
+<footer>MACARENA © 2026 · Sanal puan simülasyonu</footer>
+
+<script>
+const SUPABASE_URL = "https://zzlznefibfjtctwovexi.supabase.co";
+const SUPABASE_KEY = "sb_publishable_a_LrKMKtIpJmQZkwdPMjqQ_tGeR_wd8";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let currentUser=null;
+let profile=null;
+let selections=[];
+
+const sampleMatches=[
+ {id:1,home:"Galatasaray",away:"Fenerbahçe",time:"Örnek maç · 20:00",status:"ÖRNEK",odds:["1.85","3.20","2.10"]},
+ {id:2,home:"Beşiktaş",away:"Trabzonspor",time:"Örnek maç · 18:00",status:"ÖRNEK",odds:["2.00","3.10","2.40"]},
+ {id:3,home:"Liverpool",away:"Arsenal",time:"Örnek maç · 21:45",status:"ÖRNEK",odds:["2.20","3.30","2.00"]}
+];
+
+function showPage(id,btn){
+ document.querySelectorAll("main section").forEach(x=>x.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+ if(btn)btn.classList.add("active");
+}
+
+function matchHTML(m){
+ return `<div class="card"><div class="match">
+ <div><div class="teams">${m.home} - ${m.away}</div>
+ <p class="muted">${m.time} · ${m.status}</p></div>
+ <div class="odds">
+ <button onclick="addSelection(${m.id},'1','${m.odds[0]}')">1<br>${m.odds[0]}</button>
+ <button onclick="addSelection(${m.id},'X','${m.odds[1]}')">X<br>${m.odds[1]}</button>
+ <button onclick="addSelection(${m.id},'2','${m.odds[2]}')">2<br>${m.odds[2]}</button>
+ </div></div></div>`;
+}
+
+function renderMatches(){
+ document.getElementById("homeMatches").innerHTML=sampleMatches.map(matchHTML).join("");
+ document.getElementById("liveMatches").innerHTML='<p class="muted">Şu anda doğrulanmış canlı maç verisi bağlı değil.</p>';
+ document.getElementById("programMatches").innerHTML=sampleMatches.map(matchHTML).join("");
+}
+renderMatches();
+
+function addSelection(id,outcome,odd){
+ const m=sampleMatches.find(x=>x.id===id);
+ selections=selections.filter(x=>x.id!==id);
+ selections.push({id,match:m.home+" - "+m.away,outcome,odd:Number(odd)});
+ renderCoupon();
+ showPage("coupon",document.querySelectorAll("nav button")[3]);
+}
+
+function renderCoupon(){
+ document.getElementById("couponCount").textContent=selections.length;
+ document.getElementById("couponSelections").innerHTML=selections.length?
+ selections.map(x=>`${x.match}: ${x.outcome} (${x.odd})`).join("<br>"):"Henüz seçim yapmadın.";
+}
+
+async function register(){
+ const username=document.getElementById("regUsername").value.trim();
+ const email=document.getElementById("regEmail").value.trim();
+ const password=document.getElementById("regPassword").value;
+ const msg=document.getElementById("authMessage");
+ if(!username||!email||password.length<6){msg.textContent="Kullanıcı adı, e-posta ve en az 6 karakterli şifre gir.";return;}
+ msg.textContent="Kayıt oluşturuluyor...";
+ const {error}=await db.auth.signUp({email,password,options:{data:{username}}});
+ msg.textContent=error?"Kayıt hatası: "+error.message:"Kayıt isteği başarılı. E-posta doğrulaması istenirse gelen kutunu kontrol et.";
+}
+
+async function login(){
+ const email=document.getElementById("loginEmail").value.trim();
+ const password=document.getElementById("loginPassword").value;
+ const msg=document.getElementById("authMessage");
+ msg.textContent="Giriş yapılıyor...";
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){msg.textContent="Giriş hatası: "+error.message;return;}
+ currentUser=data.user;
+ await loadProfile();
+ msg.textContent="Giriş başarılı.";
+ showPage("account",document.querySelectorAll("nav button")[4]);
+}
+
+async function loadProfile(){
+ if(!currentUser)return;
+ const {data,error}=await db.from("profiles").select("username,balance,is_admin").eq("id",currentUser.id).maybeSingle();
+ if(error){console.error(error);return;}
+ profile=data;
+ if(!profile){document.getElementById("accountName").textContent="Profil henüz oluşmadı. Biraz sonra tekrar giriş yap.";return;}
+ document.getElementById("accountName").textContent="Hoş geldin, "+profile.username;
+ document.getElementById("accountBalance").textContent=profile.balance+" sanal puan";
+ document.getElementById("topBalance").textContent=profile.balance;
+ document.getElementById("adminInfo").textContent=profile.is_admin?"Yönetici hesabı doğrulandı. Yönetim işlemleri henüz etkin değil.":"Bu hesap yönetici yetkisine sahip değil.";
+}
+
+async function logout(){
+ await db.auth.signOut();
+ currentUser=null;profile=null;
+ document.getElementById("accountName").textContent="Giriş yapılmadı.";
+ document.getElementById("accountBalance").textContent="-";
+ document.getElementById("topBalance").textContent="1000";
+ showPage("home",document.querySelector("nav button"));
+}
+
+async function placeCoupon(){
+ document.getElementById("couponMessage").textContent=
+ "Kupon kaydı ve sanal puan düşümü güvenli sunucu işlemi bağlanana kadar kapalıdır. Henüz puan düşülmedi.";
+}
+
+db.auth.getSession().then(async({data})=>{
+ if(data.session){currentUser=data.session.user;await loadProfile();}
+});
+</script>
+</body>
+</html>
