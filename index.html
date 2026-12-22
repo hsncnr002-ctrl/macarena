@@ -403,7 +403,7 @@ async function login(){
 async function loadProfile(){
  if(!currentUser)return;
  const {data,error}=await db.from("profiles")
-  .select("username,balance,is_admin,active")
+  .select("username,balance,role,active")
   .eq("id",currentUser.id).maybeSingle();
  if(error){console.error(error);throw error;}
  profile=data;
@@ -445,7 +445,7 @@ async function adminRequest(method="GET",body=null){
 
 async function loadAdminPanel(){
  const box=document.getElementById("adminContent");
- if(!currentUser||!profile||profile.is_admin!==true){
+ if(!currentUser||!profile||profile.role!=="admin"){
   box.innerHTML='<p>Bu bölüme yalnızca yönetici erişebilir.</p><p class="muted">Yönetici hesabıyla giriş yapmalısın.</p>';
   return;
  }
@@ -502,7 +502,7 @@ async function loadAdminUsers(){
    const self=u.id===currentUser.id,active=u.active!==false;
    return `<div class="admin-user">
     <strong>${escapeHTML(u.username||"İsimsiz")}</strong>
-    ${u.is_admin?'<span class="status">Yönetici</span>':""}
+    ${u.role==="admin"?'<span class="status">Yönetici</span>':""}
     <p class="muted">Bakiye: <strong>${Number(u.balance).toLocaleString("tr-TR")}</strong> sanal puan</p>
     <p><span class="status">${active?"Aktif":"Pasif"}</span></p>
     ${self?'<small>Kendi yönetici hesabın</small>':`
