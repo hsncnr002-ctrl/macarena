@@ -35,7 +35,7 @@ module.exports = async (req, res) => {
       const created = await cr.json();
       if (!cr.ok) return send(res, 400, { error: created.msg || created.message || "Hesap oluşturulamadı." });
       const user = created.user || created;
-      const pr = await fetch(`${SUPABASE_URL}/rest/v1/profiles`, { method: "POST", headers: { ...headers, Prefer: "return=minimal" }, body: JSON.stringify({ id: user.id, username, balance, role: "user", active: true }) });
+      const pr = await fetch(`${SUPABASE_URL}/rest/v1/profiles?on_conflict=id`, { method: "POST", headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ id: user.id, username, balance, role: "user", active: true }) });
       if (!pr.ok) { await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${encodeURIComponent(user.id)}`, { method: "DELETE", headers }); throw new Error("Profil oluşturulamadı: " + await pr.text()); }
       return send(res, 200, { success: true, message: "Kullanıcı oluşturuldu.", username });
     }
