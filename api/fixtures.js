@@ -1,4 +1,4 @@
-
+```javascript
 export default async function handler(req, res) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Geçersiz istek." });
@@ -23,10 +23,7 @@ export default async function handler(req, res) {
 
   const date = req.query.date || todayInTurkey();
 
-  if (
-    type !== "live" &&
-    !/^\d{4}-\d{2}-\d{2}$/.test(date)
-  ) {
+  if (type !== "live" && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return res.status(400).json({
       error: "Tarih YYYY-MM-DD biçiminde olmalı."
     });
@@ -42,7 +39,7 @@ export default async function handler(req, res) {
     }
 
     const response = await fetch(
-      `https://v3.football.api-sports.io/fixtures?${params}`,
+      `https://v3.football.api-sports.io/fixtures?${params.toString()}`,
       {
         headers: {
           "x-apisports-key": key
@@ -52,19 +49,22 @@ export default async function handler(req, res) {
 
     const data = await response.json();
 
-    if (!response.ok || (data.errors && Object.keys(data.errors).length)) {
-      return res.status(502).json({
-        error: "API bağlantı hatası.",
-        http_status: response.status,
-        api_errors: data.errors || {}
+    if (!response.ok || (data.errors && Object.keys(data.errors).length > 0)) {
+      return res.status(200).json({
+        success: false,
+        type,
+        date: type === "live" ? null : date,
+        total: 0,
+        matches: [],
+        error: "Maç verisi şu anda alınamıyor."
       });
     }
 
     res.setHeader(
       "Cache-Control",
       type === "live"
-        ? "s-maxage=60, stale-while-revalidate=60"
-        : "s-maxage=600, stale-while-revalidate=300"
+        ? "s-maxage=60, stale-while-revalidate=120"
+        : "s-maxage=600, stale-while-revalidate=600"
     );
 
     return res.status(200).json({
@@ -77,7 +77,10 @@ export default async function handler(req, res) {
 
   } catch (error) {
     return res.status(500).json({
-      error: "Sunucu bağlantı hatası."
+      success: false,
+      error: "Sunucu bağlantı hatası.",
+      matches: []
     });
   }
 }
+```
