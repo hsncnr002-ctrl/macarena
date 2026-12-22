@@ -47,6 +47,10 @@ footer{text-align:center;color:#71819b;padding:30px}
 .wide{width:100%}
 .notice{background:#192b42;border:1px solid #344762;border-radius:10px;padding:12px;color:#bdcbe0;font-size:13px;margin:12px 0}
 .empty{padding:18px;text-align:center;color:#9eacc4}
+.admin-user{background:#192b42;border:1px solid #344762;border-radius:10px;padding:14px;margin:12px 0}
+.admin-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.admin-actions input{max-width:150px}
+.message{margin:12px 0;color:#38d996}
 @media(max-width:600px){
  header{align-items:flex-start}
  .match{align-items:flex-start}
@@ -64,7 +68,7 @@ footer{text-align:center;color:#71819b;padding:30px}
     <button onclick="showPage('coupon',this)">Kuponum</button>
     <button onclick="showPage('account',this)">Hesabım</button>
     <button onclick="showPage('admin',this)">Yönetim</button>
-    <button onclick="showPage('auth',this)">Giriş / Kayıt</button>
+    <button onclick="showPage('auth',this)">Giriş Yap</button>
   </nav>
 </header>
 
@@ -73,7 +77,7 @@ footer{text-align:center;color:#71819b;padding:30px}
   <div class="card">
     <h2>Macarena'ya Hoş Geldin</h2>
     <p class="muted">Gerçek maçları takip et, sanal puanlarınla kupon simülasyonunu dene.</p>
-    <p>Hesap bakiyen: <strong class="green" id="topBalance">1000</strong> sanal puan</p>
+    <p>Hesap bakiyen: <strong class="green" id="topBalance">Giriş gerekli</strong></p>
     <button class="primary" onclick="goToCoupon()">Kuponuma Git</button>
   </div>
   <h2>Canlı Maçlar</h2>
@@ -99,27 +103,16 @@ footer{text-align:center;color:#71819b;padding:30px}
   <div class="card">
     <p class="muted">Seçtiğin maçlar ve simülasyon oranları burada görünür.</p>
     <div id="couponSelections"><div class="empty">Henüz kuponuna seçim eklemedin.</div></div>
-    <div class="divider"></div>
     <label for="stake">Kupon miktarı (sanal puan)</label>
     <input id="stake" type="number" min="1" step="1" value="100" oninput="updateCouponSummary()">
-    <div class="coupon-row">
-      <span class="muted">Toplam simülasyon oranı</span>
-      <strong id="totalOdds">0.00</strong>
-    </div>
-    <div class="coupon-row">
-      <span class="muted">Tahmini sanal dönüş</span>
-      <strong class="green" id="potentialReturn">0</strong>
-    </div>
-    <div class="coupon-row">
-      <span class="muted">Mevcut bakiye</span>
-      <strong id="couponBalance">Giriş gerekli</strong>
-    </div>
+    <div class="coupon-row"><span class="muted">Toplam simülasyon oranı</span><strong id="totalOdds">0.00</strong></div>
+    <div class="coupon-row"><span class="muted">Tahmini sanal dönüş</span><strong class="green" id="potentialReturn">0</strong></div>
+    <div class="coupon-row"><span class="muted">Mevcut bakiye</span><strong id="couponBalance">Giriş gerekli</strong></div>
     <button class="primary wide" id="submitCoupon" onclick="submitCoupon()">Kuponu Onayla</button>
     <p id="couponMessage" class="muted"></p>
     <div class="notice">Bu kupon yalnızca sanal puan simülasyonudur. Oranlar örnektir. Gerçek para kullanılmaz. Kuponlar henüz sonuçlandırılmaz ve kazanç dağıtılmaz.</div>
     <button class="remove" onclick="clearCoupon()">Kuponu Temizle</button>
   </div>
-
   <h2>Kupon Geçmişim</h2>
   <div id="couponHistory"><p class="muted">Geçmişi görmek için giriş yapmalısın.</p></div>
 </section>
@@ -139,44 +132,31 @@ footer{text-align:center;color:#71819b;padding:30px}
 
 <section id="admin">
   <h2>Yönetim Paneli</h2>
-  <div class="card">
-    <p id="adminInfo">Yönetici hesabıyla giriş yapmalısın.</p>
-    <p class="muted">Yönetim işlemleri güvenli sunucu fonksiyonları bağlandıktan sonra açılacaktır.</p>
+  <div id="adminContent" class="card">
+    Yönetim panelini görmek için yönetici hesabıyla giriş yap.
   </div>
 </section>
 
 <section id="auth">
-  <h2>Giriş / Kayıt</h2>
-  <div class="grid">
-    <div class="card">
-      <h3>Giriş Yap</h3>
-      <label>E-posta</label>
-      <input id="loginEmail" type="email" placeholder="E-posta adresin">
-      <label>Şifre</label>
-      <input id="loginPassword" type="password" placeholder="Şifren">
-      <button class="primary" onclick="login()">Giriş Yap</button>
-    </div>
-    <div class="card">
-      <h3>Yeni Hesap Oluştur</h3>
-      <label>Kullanıcı adı</label>
-      <input id="regUsername" placeholder="Kullanıcı adın">
-      <label>E-posta</label>
-      <input id="regEmail" type="email" placeholder="E-posta adresin">
-      <label>Şifre</label>
-      <input id="regPassword" type="password" placeholder="En az 6 karakter">
-      <button class="primary" onclick="register()">Kayıt Ol</button>
-    </div>
+  <h2>Giriş Yap</h2>
+  <div class="card" style="max-width:480px">
+    <label>Kullanıcı adı</label>
+    <input id="loginUsername" type="text" placeholder="Kullanıcı adın" autocomplete="username">
+    <label>Şifre</label>
+    <input id="loginPassword" type="password" placeholder="Şifren" autocomplete="current-password">
+    <button class="primary wide" id="loginButton" onclick="login()">Giriş Yap</button>
+    <p class="muted">Yeni hesapları yalnızca yönetici oluşturabilir.</p>
+    <p id="authMessage" class="message"></p>
   </div>
-  <p id="authMessage"></p>
 </section>
 </main>
 
 <footer>MACARENA © 2026 · Sanal puan simülasyonu</footer>
 
 <script>
-const SUPABASE_URL = "https://zzlznefibfjtctwovexi.supabase.co";
-const SUPABASE_KEY = "sb_publishable_a_LrKMKtIpJmQZkwdPMjqQ_tGeR_wd8";
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const SUPABASE_URL="https://zzlznefibfjtctwovexi.supabase.co";
+const SUPABASE_KEY="sb_publishable_a_LrKMKtIpJmQZkwdPMjqQ_tGeR_wd8";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser=null;
 let profile=null;
@@ -184,509 +164,388 @@ let liveMatches=[];
 let upcomingMatches=[];
 let couponSelections=[];
 
-const markets = [
-  {market:"Maç Sonucu",options:[
-    {pick:"1",odds:2.10},
-    {pick:"X",odds:3.20},
-    {pick:"2",odds:3.10}
-  ]},
-  {market:"2,5 Gol",options:[
-    {pick:"Üst",odds:1.85},
-    {pick:"Alt",odds:1.85}
-  ]},
-  {market:"Karşılıklı Gol",options:[
-    {pick:"Evet",odds:1.80},
-    {pick:"Hayır",odds:1.95}
-  ]}
+const markets=[
+ {market:"Maç Sonucu",options:[{pick:"1",odds:2.10},{pick:"X",odds:3.20},{pick:"2",odds:3.10}]},
+ {market:"2,5 Gol",options:[{pick:"Üst",odds:1.85},{pick:"Alt",odds:1.85}]},
+ {market:"Karşılıklı Gol",options:[{pick:"Evet",odds:1.80},{pick:"Hayır",odds:1.95}]}
 ];
 
 function showPage(id,btn){
-  document.querySelectorAll("main section").forEach(x=>x.classList.remove("active"));
-  document.getElementById(id).classList.add("active");
-  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
-  if(btn)btn.classList.add("active");
-  if(id==="coupon"){
-    renderCoupon();
-    loadCouponHistory();
-  }
+ document.querySelectorAll("main section").forEach(x=>x.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+ if(btn)btn.classList.add("active");
+ if(id==="coupon"){renderCoupon();loadCouponHistory();}
+ if(id==="admin")loadAdminPanel();
 }
 
-function goToCoupon(){
-  showPage("coupon",document.querySelectorAll("nav button")[3]);
-}
+function goToCoupon(){showPage("coupon",document.querySelectorAll("nav button")[3]);}
 
 function getDate(offset=0){
-  const d=new Date();
-  d.setDate(d.getDate()+offset);
-  const y=d.getFullYear();
-  const m=String(d.getMonth()+1).padStart(2,"0");
-  const day=String(d.getDate()).padStart(2,"0");
-  return `${y}-${m}-${day}`;
+ const d=new Date();d.setDate(d.getDate()+offset);
+ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 }
 
 function normalizeMatch(m){
-  const fixture=m.fixture||{};
-  const teams=m.teams||{};
-  const league=m.league||{};
-  const goals=m.goals||{};
-  const status=fixture.status||{};
-  const date=fixture.date?new Date(fixture.date):null;
-
-  return {
-    id:fixture.id,
-    home:teams.home?.name||"Ev Sahibi",
-    away:teams.away?.name||"Deplasman",
-    homeLogo:teams.home?.logo||"",
-    awayLogo:teams.away?.logo||"",
-    homeScore:goals.home,
-    awayScore:goals.away,
-    league:league.name||"",
-    country:league.country||"",
-    status:status.long||"Programlandı",
-    shortStatus:status.short||"",
-    minute:status.elapsed,
-    date:date&&!isNaN(date)?date.toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""
-  };
+ const f=m.fixture||{},t=m.teams||{},l=m.league||{},g=m.goals||{},s=f.status||{};
+ const date=f.date?new Date(f.date):null;
+ return {
+  id:f.id,home:t.home?.name||"Ev Sahibi",away:t.away?.name||"Deplasman",
+  homeLogo:t.home?.logo||"",awayLogo:t.away?.logo||"",
+  homeScore:g.home,awayScore:g.away,league:l.name||"",country:l.country||"",
+  status:s.long||"Programlandı",shortStatus:s.short||"",minute:s.elapsed,
+  date:date&&!isNaN(date)?date.toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""
+ };
 }
 
 function escapeHTML(value){
-  return String(value).replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  }[c]));
+ return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+function safeImage(url){return url?`<img src="${escapeHTML(url)}" alt="" onerror="this.style.display='none'">`:"";}
 
-function safeImage(url){
-  if(!url)return "";
-  return `<img src="${escapeHTML(url)}" alt="" onerror="this.style.display='none'">`;
-}
-
-function isSelected(matchId,market,pick){
-  return couponSelections.some(s=>
-    String(s.fixtureId)===String(matchId)&&s.market===market&&s.pick===pick
-  );
+function isSelected(id,market,pick){
+ return couponSelections.some(s=>String(s.fixtureId)===String(id)&&s.market===market&&s.pick===pick);
 }
 
 function selectionButton(match,market,pick,odds){
-  const selected=isSelected(match.id,market,pick);
-  const payload=encodeURIComponent(JSON.stringify({
-    fixtureId:match.id,
-    home:match.home,
-    away:match.away,
-    league:match.country+" · "+match.league,
-    date:match.date,
-    market,
-    pick,
-    odds
-  }));
-  return `<button class="${selected?'selected':''}" onclick="addSelection('${payload}')">
-    ${escapeHTML(pick)}<small>${odds.toFixed(2)}</small>
-  </button>`;
+ const selected=isSelected(match.id,market,pick);
+ const payload=encodeURIComponent(JSON.stringify({
+  fixtureId:match.id,home:match.home,away:match.away,
+  league:match.country+" · "+match.league,date:match.date,market,pick,odds
+ }));
+ return `<button class="${selected?"selected":""}" onclick="addSelection('${payload}')">${escapeHTML(pick)}<small>${odds.toFixed(2)}</small></button>`;
 }
 
 function matchHTML(m,withMarkets=false){
-  const isLive=["1H","2H","HT","ET","P","LIVE","BT"].includes(m.shortStatus);
-  const score=(m.homeScore!==null&&m.homeScore!==undefined&&m.awayScore!==null&&m.awayScore!==undefined)
-    ? `<div class="score">${m.homeScore} - ${m.awayScore}</div>` : "";
-  const minute=m.minute!==null&&m.minute!==undefined?` · ${m.minute}'`:"";
-
-  let marketHTML="";
-  if(withMarkets&&m.id){
-    marketHTML=markets.map(group=>`
-      <div class="market-title">${escapeHTML(group.market)} <span class="muted">(örnek oran)</span></div>
-      <div class="market-buttons">
-        ${group.options.map(option=>selectionButton(m,group.market,option.pick,option.odds)).join("")}
-      </div>
-    `).join("");
-  }
-
-  return `<div class="card">
-    <div class="match">
-      <div style="flex:1;min-width:210px">
-        <div class="muted">${escapeHTML(m.country)} · ${escapeHTML(m.league)}</div>
-        <div class="teamline">${safeImage(m.homeLogo)}<strong>${escapeHTML(m.home)}</strong></div>
-        <div class="teamline">${safeImage(m.awayLogo)}<strong>${escapeHTML(m.away)}</strong></div>
-        <p class="muted">${escapeHTML(m.date)}</p>
-      </div>
-      <div style="text-align:right">
-        ${score}
-        <span class="status ${isLive?'live':''}">${isLive?'CANLI'+minute:escapeHTML(m.status)}</span>
-      </div>
-    </div>
-    ${marketHTML}
-  </div>`;
+ const live=["1H","2H","HT","ET","P","LIVE","BT"].includes(m.shortStatus);
+ const score=m.homeScore!==null&&m.homeScore!==undefined&&m.awayScore!==null&&m.awayScore!==undefined?`<div class="score">${m.homeScore} - ${m.awayScore}</div>`:"";
+ const minute=m.minute!==null&&m.minute!==undefined?` · ${m.minute}'`:"";
+ let marketHTML="";
+ if(withMarkets&&m.id){
+  marketHTML=markets.map(group=>`
+   <div class="market-title">${escapeHTML(group.market)} <span class="muted">(örnek oran)</span></div>
+   <div class="market-buttons">${group.options.map(o=>selectionButton(m,group.market,o.pick,o.odds)).join("")}</div>
+  `).join("");
+ }
+ return `<div class="card"><div class="match">
+  <div style="flex:1;min-width:210px">
+   <div class="muted">${escapeHTML(m.country)} · ${escapeHTML(m.league)}</div>
+   <div class="teamline">${safeImage(m.homeLogo)}<strong>${escapeHTML(m.home)}</strong></div>
+   <div class="teamline">${safeImage(m.awayLogo)}<strong>${escapeHTML(m.away)}</strong></div>
+   <p class="muted">${escapeHTML(m.date)}</p>
+  </div>
+  <div style="text-align:right">${score}<span class="status ${live?"live":""}">${live?"CANLI"+minute:escapeHTML(m.status)}</span></div>
+ </div>${marketHTML}</div>`;
 }
 
 async function getFixtures(url){
-  const response=await fetch(url);
-  if(!response.ok)throw new Error("Sunucu yanıt vermedi ("+response.status+")");
-  const data=await response.json();
-  if(!data.success)throw new Error(data.error||"Maç verisi alınamadı.");
-  return Array.isArray(data.matches)?data.matches.map(normalizeMatch):[];
+ const r=await fetch(url);
+ if(!r.ok)throw new Error("Sunucu yanıt vermedi ("+r.status+")");
+ const data=await r.json();
+ if(!data.success)throw new Error(data.error||"Maç verisi alınamadı.");
+ return Array.isArray(data.matches)?data.matches.map(normalizeMatch):[];
 }
 
 async function loadLive(){
-  const box=document.getElementById("liveMatches");
-  const home=document.getElementById("homeMatches");
-  box.innerHTML='<p class="muted">Canlı maçlar yükleniyor...</p>';
-  try{
-    liveMatches=await getFixtures("/api/fixtures?type=live");
-    const html=liveMatches.length
-      ?liveMatches.map(m=>matchHTML(m,true)).join("")
-      :'<p class="muted">Şu anda canlı maç bulunmuyor.</p>';
-    box.innerHTML=html;
-    home.innerHTML=liveMatches.length
-      ?liveMatches.map(m=>matchHTML(m,false)).join("")
-      :'<p class="muted">Şu anda canlı maç bulunmuyor.</p>';
-  }catch(error){
-    const message='<p class="red">Canlı maçlar yüklenemedi: '+escapeHTML(error.message)+'</p>';
-    box.innerHTML=message;
-    home.innerHTML=message;
-  }
+ const box=document.getElementById("liveMatches"),home=document.getElementById("homeMatches");
+ box.innerHTML='<p class="muted">Canlı maçlar yükleniyor...</p>';
+ try{
+  liveMatches=await getFixtures("/api/fixtures?type=live");
+  const html=liveMatches.length?liveMatches.map(m=>matchHTML(m,true)).join(""):'<p class="muted">Şu anda canlı maç bulunmuyor.</p>';
+  box.innerHTML=html;
+  home.innerHTML=liveMatches.length?liveMatches.map(m=>matchHTML(m,false)).join(""):'<p class="muted">Şu anda canlı maç bulunmuyor.</p>';
+ }catch(e){
+  const msg='<p class="red">Canlı maçlar yüklenemedi: '+escapeHTML(e.message)+'</p>';
+  box.innerHTML=msg;home.innerHTML=msg;
+ }
 }
 
 async function loadUpcoming(){
-  const box=document.getElementById("programMatches");
-  box.innerHTML='<p class="muted">Fikstür yükleniyor...</p>';
-
-  const dates=[0,1,2,3].map(getDate);
-  const results=await Promise.allSettled(
-    dates.map(date=>getFixtures("/api/fixtures?date="+date))
-  );
-
-  let all=[];
-  let errors=0;
-
-  results.forEach(result=>{
-    if(result.status==="fulfilled")all=all.concat(result.value);
-    else errors++;
-  });
-
-  const unique=new Map();
-  all.forEach(m=>{if(m.id)unique.set(m.id,m);});
-  upcomingMatches=Array.from(unique.values()).sort((a,b)=>a.date.localeCompare(b.date));
-
-  if(upcomingMatches.length){
-    box.innerHTML=upcomingMatches.map(m=>matchHTML(m,true)).join("")+
-      (errors?'<p class="muted">Bazı günlerin fikstürü alınamadı; gelen maçlar gösteriliyor.</p>':"");
-  }else{
-    box.innerHTML='<p class="red">Yaklaşan maç verileri şu anda alınamıyor. Daha sonra tekrar deneyebilirsin.</p>';
-  }
+ const box=document.getElementById("programMatches");
+ box.innerHTML='<p class="muted">Fikstür yükleniyor...</p>';
+ const dates=[0,1,2,3].map(getDate);
+ const results=await Promise.allSettled(dates.map(d=>getFixtures("/api/fixtures?date="+d)));
+ let all=[],errors=0;
+ results.forEach(r=>{if(r.status==="fulfilled")all=all.concat(r.value);else errors++;});
+ const unique=new Map();all.forEach(m=>{if(m.id)unique.set(m.id,m);});
+ upcomingMatches=Array.from(unique.values()).sort((a,b)=>a.date.localeCompare(b.date));
+ if(upcomingMatches.length){
+  box.innerHTML=upcomingMatches.map(m=>matchHTML(m,true)).join("")+(errors?'<p class="muted">Bazı günlerin fikstürü alınamadı.</p>':"");
+ }else{
+  box.innerHTML='<p class="red">Yaklaşan maç verileri şu anda alınamıyor. Daha sonra tekrar deneyebilirsin.</p>';
+ }
 }
 
 function addSelection(encoded){
-  let item;
-  try{
-    item=JSON.parse(decodeURIComponent(encoded));
-  }catch(e){
-    alert("Maç seçimi okunamadı.");
-    return;
-  }
-
-  const existingIndex=couponSelections.findIndex(s=>
-    String(s.fixtureId)===String(item.fixtureId)
-  );
-
-  if(existingIndex>=0){
-    if(couponSelections[existingIndex].market===item.market &&
-       couponSelections[existingIndex].pick===item.pick){
-      couponSelections.splice(existingIndex,1);
-    }else{
-      couponSelections[existingIndex]=item;
-    }
-  }else{
-    couponSelections.push(item);
-  }
-
-  renderCoupon();
-  refreshMarketButtons();
+ let item;
+ try{item=JSON.parse(decodeURIComponent(encoded));}
+ catch(e){alert("Maç seçimi okunamadı.");return;}
+ const i=couponSelections.findIndex(s=>String(s.fixtureId)===String(item.fixtureId));
+ if(i>=0){
+  if(couponSelections[i].market===item.market&&couponSelections[i].pick===item.pick)couponSelections.splice(i,1);
+  else couponSelections[i]=item;
+ }else couponSelections.push(item);
+ renderCoupon();refreshMarketButtons();
 }
 
 function refreshMarketButtons(){
-  const activeSection=document.querySelector("section.active");
-  if(!activeSection)return;
-  const id=activeSection.id;
-  if(id==="live"){
-    document.getElementById("liveMatches").innerHTML=
-      liveMatches.map(m=>matchHTML(m,true)).join("")||
-      '<p class="muted">Şu anda canlı maç bulunmuyor.</p>';
-  }
-  if(id==="program"){
-    document.getElementById("programMatches").innerHTML=
-      upcomingMatches.map(m=>matchHTML(m,true)).join("")||
-      '<p class="muted">Maç bulunamadı.</p>';
-  }
+ const active=document.querySelector("section.active");
+ if(!active)return;
+ if(active.id==="live")document.getElementById("liveMatches").innerHTML=liveMatches.map(m=>matchHTML(m,true)).join("")||'<p class="muted">Şu anda canlı maç bulunmuyor.</p>';
+ if(active.id==="program")document.getElementById("programMatches").innerHTML=upcomingMatches.map(m=>matchHTML(m,true)).join("")||'<p class="muted">Maç bulunamadı.</p>';
 }
-
-function removeSelection(index){
-  couponSelections.splice(index,1);
-  renderCoupon();
-  refreshMarketButtons();
-}
-
-function clearCoupon(){
-  couponSelections=[];
-  renderCoupon();
-  refreshMarketButtons();
-  document.getElementById("couponMessage").textContent="Kupon temizlendi.";
-}
-
-function calculateOdds(){
-  if(!couponSelections.length)return 0;
-  return couponSelections.reduce((total,item)=>total*Number(item.odds),1);
-}
+function removeSelection(i){couponSelections.splice(i,1);renderCoupon();refreshMarketButtons();}
+function clearCoupon(){couponSelections=[];renderCoupon();refreshMarketButtons();document.getElementById("couponMessage").textContent="Kupon temizlendi.";}
+function calculateOdds(){return couponSelections.length?couponSelections.reduce((t,s)=>t*Number(s.odds),1):0;}
 
 function updateCouponSummary(){
-  const stakeInput=document.getElementById("stake");
-  const stake=Math.floor(Number(stakeInput.value));
-  const totalOdds=calculateOdds();
-  const validStake=Number.isFinite(stake)&&stake>0?stake:0;
-  document.getElementById("totalOdds").textContent=totalOdds.toFixed(2);
-  document.getElementById("potentialReturn").textContent=
-    validStake?(validStake*totalOdds).toFixed(2)+" sanal puan":"0";
-  document.getElementById("couponBalance").textContent=
-    profile?Number(profile.balance).toLocaleString("tr-TR")+" sanal puan":"Giriş gerekli";
+ const stake=Math.floor(Number(document.getElementById("stake").value));
+ const odds=calculateOdds(),valid=Number.isFinite(stake)&&stake>0?stake:0;
+ document.getElementById("totalOdds").textContent=odds.toFixed(2);
+ document.getElementById("potentialReturn").textContent=valid?(valid*odds).toFixed(2)+" sanal puan":"0";
+ document.getElementById("couponBalance").textContent=profile?Number(profile.balance).toLocaleString("tr-TR")+" sanal puan":"Giriş gerekli";
 }
 
 function renderCoupon(){
-  const box=document.getElementById("couponSelections");
-  if(!couponSelections.length){
-    box.innerHTML='<div class="empty">Henüz kuponuna seçim eklemedin. Canlı veya maç programı bölümünden maç seçebilirsin.</div>';
-  }else{
-    box.innerHTML=couponSelections.map((item,index)=>`
-      <div class="coupon-row">
-        <div style="min-width:0">
-          <strong>${escapeHTML(item.home)} - ${escapeHTML(item.away)}</strong>
-          <div class="muted">${escapeHTML(item.market)}: ${escapeHTML(item.pick)}</div>
-          <div class="muted">${escapeHTML(item.league)} · Oran ${Number(item.odds).toFixed(2)}</div>
-        </div>
-        <button class="remove" onclick="removeSelection(${index})">Sil</button>
-      </div>
-    `).join("");
-  }
-  updateCouponSummary();
+ const box=document.getElementById("couponSelections");
+ if(!couponSelections.length){
+  box.innerHTML='<div class="empty">Henüz kuponuna seçim eklemedin. Canlı veya maç programı bölümünden maç seçebilirsin.</div>';
+ }else{
+  box.innerHTML=couponSelections.map((s,i)=>`
+   <div class="coupon-row"><div style="min-width:0">
+    <strong>${escapeHTML(s.home)} - ${escapeHTML(s.away)}</strong>
+    <div class="muted">${escapeHTML(s.market)}: ${escapeHTML(s.pick)}</div>
+    <div class="muted">${escapeHTML(s.league)} · Oran ${Number(s.odds).toFixed(2)}</div>
+   </div><button class="remove" onclick="removeSelection(${i})">Sil</button></div>
+  `).join("");
+ }
+ updateCouponSummary();
 }
 
 async function submitCoupon(){
-  const msg=document.getElementById("couponMessage");
-  const button=document.getElementById("submitCoupon");
-
-  if(!currentUser){
-    msg.textContent="Kuponu onaylamak için önce giriş yapmalısın.";
-    showPage("auth",document.querySelectorAll("nav button")[6]);
-    return;
-  }
-
-  if(!profile){
-    msg.textContent="Hesap bilgisi yüklenemedi. Tekrar giriş yapmayı dene.";
-    return;
-  }
-
-  if(!couponSelections.length){
-    msg.textContent="Önce en az bir maç seçmelisin.";
-    return;
-  }
-
-  const stake=Math.floor(Number(document.getElementById("stake").value));
-  if(!Number.isSafeInteger(stake)||stake<=0){
-    msg.textContent="Geçerli bir sanal puan miktarı gir.";
-    return;
-  }
-
-  if(stake>Number(profile.balance)){
-    msg.textContent="Yetersiz sanal puan bakiyesi.";
-    return;
-  }
-
-  const totalOdds=calculateOdds();
-  const potentialReturn=Number((stake*totalOdds).toFixed(2));
-
-  if(!Number.isFinite(totalOdds)||!Number.isFinite(potentialReturn)){
-    msg.textContent="Kupon hesaplaması geçersiz.";
-    return;
-  }
-
-  button.disabled=true;
-  msg.textContent="Kupon güvenli şekilde kaydediliyor...";
-
-  try{
-    const selections=couponSelections.map(s=>({
-      fixtureId:s.fixtureId,
-      home:s.home,
-      away:s.away,
-      league:s.league,
-      date:s.date,
-      market:s.market,
-      pick:s.pick,
-      odds:s.odds
-    }));
-
-    const {data,error}=await db.rpc("place_virtual_coupon",{
-      p_selections:selections,
-      p_stake:stake,
-      p_total_odds:Number(totalOdds.toFixed(2)),
-      p_potential_return:potentialReturn
-    });
-
-    if(error)throw error;
-    if(!data||!data.success)throw new Error("Kupon kaydedilemedi.");
-
-    couponSelections=[];
-    document.getElementById("stake").value=100;
-    await loadProfile();
-    renderCoupon();
-    await loadCouponHistory();
-    refreshMarketButtons();
-
-    msg.textContent="Kupon başarıyla kaydedildi. "+stake+" sanal puan bakiyenden düşüldü.";
-  }catch(error){
-    msg.textContent="Kupon hatası: "+(error.message||"İşlem tamamlanamadı.");
-  }finally{
-    button.disabled=false;
-    updateCouponSummary();
-  }
+ const msg=document.getElementById("couponMessage"),button=document.getElementById("submitCoupon");
+ if(!currentUser){msg.textContent="Kuponu onaylamak için önce giriş yapmalısın.";showPage("auth",document.querySelectorAll("nav button")[6]);return;}
+ if(!profile){msg.textContent="Hesap bilgisi yüklenemedi.";return;}
+ if(!couponSelections.length){msg.textContent="Önce en az bir maç seçmelisin.";return;}
+ const stake=Math.floor(Number(document.getElementById("stake").value));
+ if(!Number.isSafeInteger(stake)||stake<=0){msg.textContent="Geçerli bir sanal puan miktarı gir.";return;}
+ if(stake>Number(profile.balance)){msg.textContent="Yetersiz sanal puan bakiyesi.";return;}
+ const odds=calculateOdds(),potential=Number((stake*odds).toFixed(2));
+ if(!Number.isFinite(odds)||!Number.isFinite(potential)){msg.textContent="Kupon hesaplaması geçersiz.";return;}
+ button.disabled=true;msg.textContent="Kupon kaydediliyor...";
+ try{
+  const selections=couponSelections.map(s=>({
+   fixtureId:s.fixtureId,home:s.home,away:s.away,league:s.league,date:s.date,
+   market:s.market,pick:s.pick,odds:s.odds
+  }));
+  const {data,error}=await db.rpc("place_virtual_coupon",{
+   p_selections:selections,p_stake:stake,
+   p_total_odds:Number(odds.toFixed(2)),p_potential_return:potential
+  });
+  if(error)throw error;
+  if(!data||!data.success)throw new Error("Kupon kaydedilemedi.");
+  couponSelections=[];document.getElementById("stake").value=100;
+  await loadProfile();renderCoupon();await loadCouponHistory();refreshMarketButtons();
+  msg.textContent="Kupon kaydedildi. "+stake+" sanal puan bakiyenden düşüldü.";
+ }catch(e){msg.textContent="Kupon hatası: "+(e.message||"İşlem tamamlanamadı.");}
+ finally{button.disabled=false;updateCouponSummary();}
 }
 
 async function loadCouponHistory(){
-  const box=document.getElementById("couponHistory");
-  if(!currentUser){
-    box.innerHTML='<p class="muted">Kupon geçmişini görmek için giriş yapmalısın.</p>';
-    return;
-  }
-
-  box.innerHTML='<p class="muted">Kupon geçmişi yükleniyor...</p>';
-
-  const {data,error}=await db.from("virtual_coupons")
-    .select("id,selections,stake,total_odds,potential_return,created_at")
-    .order("created_at",{ascending:false})
-    .limit(20);
-
-  if(error){
-    box.innerHTML='<p class="red">Kupon geçmişi alınamadı: '+escapeHTML(error.message)+'</p>';
-    return;
-  }
-
-  if(!data||!data.length){
-    box.innerHTML='<div class="empty">Henüz onaylanmış kuponun bulunmuyor.</div>';
-    return;
-  }
-
-  box.innerHTML=data.map(c=>{
-    const selections=Array.isArray(c.selections)?c.selections:[];
-    const date=new Date(c.created_at).toLocaleString("tr-TR");
-    return `<div class="card">
-      <div class="coupon-row">
-        <strong>Kupon</strong>
-        <span class="status">Kaydedildi</span>
-      </div>
-      <p class="muted">${escapeHTML(date)}</p>
-      ${selections.map(s=>`
-        <p><strong>${escapeHTML(s.home||"")} - ${escapeHTML(s.away||"")}</strong><br>
-        <span class="muted">${escapeHTML(s.market||"")}: ${escapeHTML(s.pick||"")}</span></p>
-      `).join("")}
-      <div class="coupon-row"><span class="muted">Miktar</span><strong>${c.stake} sanal puan</strong></div>
-      <div class="coupon-row"><span class="muted">Toplam oran</span><strong>${Number(c.total_odds).toFixed(2)}</strong></div>
-      <div class="coupon-row"><span class="muted">Tahmini dönüş</span><strong class="green">${Number(c.potential_return).toFixed(2)} sanal puan</strong></div>
-      <p class="muted">Simülasyon kaydıdır; sonuçlandırma yapılmamıştır.</p>
-    </div>`;
-  }).join("");
+ const box=document.getElementById("couponHistory");
+ if(!currentUser){box.innerHTML='<p class="muted">Kupon geçmişini görmek için giriş yapmalısın.</p>';return;}
+ box.innerHTML='<p class="muted">Kupon geçmişi yükleniyor...</p>';
+ const {data,error}=await db.from("virtual_coupons")
+  .select("id,selections,stake,total_odds,potential_return,created_at")
+  .order("created_at",{ascending:false}).limit(20);
+ if(error){box.innerHTML='<p class="red">Kupon geçmişi alınamadı: '+escapeHTML(error.message)+'</p>';return;}
+ if(!data||!data.length){box.innerHTML='<div class="empty">Henüz onaylanmış kuponun bulunmuyor.</div>';return;}
+ box.innerHTML=data.map(c=>{
+  const selections=Array.isArray(c.selections)?c.selections:[];
+  return `<div class="card"><div class="coupon-row"><strong>Kupon</strong><span class="status">Kaydedildi</span></div>
+   <p class="muted">${escapeHTML(new Date(c.created_at).toLocaleString("tr-TR"))}</p>
+   ${selections.map(s=>`<p><strong>${escapeHTML(s.home||"")} - ${escapeHTML(s.away||"")}</strong><br><span class="muted">${escapeHTML(s.market||"")}: ${escapeHTML(s.pick||"")}</span></p>`).join("")}
+   <div class="coupon-row"><span class="muted">Miktar</span><strong>${c.stake} sanal puan</strong></div>
+   <div class="coupon-row"><span class="muted">Toplam oran</span><strong>${Number(c.total_odds).toFixed(2)}</strong></div>
+   <div class="coupon-row"><span class="muted">Tahmini dönüş</span><strong class="green">${Number(c.potential_return).toFixed(2)} sanal puan</strong></div>
+   <p class="muted">Simülasyon kaydıdır; sonuçlandırma yapılmamıştır.</p></div>`;
+ }).join("");
 }
 
-async function register(){
-  const username=document.getElementById("regUsername").value.trim();
-  const email=document.getElementById("regEmail").value.trim();
-  const password=document.getElementById("regPassword").value;
-  const msg=document.getElementById("authMessage");
-
-  if(!username||!email||password.length<6){
-    msg.textContent="Kullanıcı adı, e-posta ve en az 6 karakterli şifre gir.";
-    return;
-  }
-
-  msg.textContent="Kayıt oluşturuluyor...";
-  const {error}=await db.auth.signUp({
-    email,password,options:{data:{username}}
-  });
-
-  msg.textContent=error?"Kayıt hatası: "+error.message:
-    "Kayıt isteği başarılı. E-posta doğrulaması istenirse gelen kutunu kontrol et.";
-}
-
+/* Kullanıcı adı ve şifre ile giriş */
 async function login(){
-  const email=document.getElementById("loginEmail").value.trim();
-  const password=document.getElementById("loginPassword").value;
-  const msg=document.getElementById("authMessage");
-
-  msg.textContent="Giriş yapılıyor...";
-  const {data,error}=await db.auth.signInWithPassword({email,password});
-
-  if(error){
-    msg.textContent="Giriş hatası: "+error.message;
-    return;
-  }
-
+ const username=document.getElementById("loginUsername").value.trim();
+ const password=document.getElementById("loginPassword").value;
+ const msg=document.getElementById("authMessage"),button=document.getElementById("loginButton");
+ if(!username||!password){msg.textContent="Kullanıcı adı ve şifre gir.";return;}
+ button.disabled=true;msg.textContent="Giriş yapılıyor...";
+ try{
+  const r=await fetch("/api/auth/login",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({username,password})
+  });
+  const result=await r.json();
+  if(!r.ok)throw new Error(result.error||"Giriş başarısız.");
+  const {data,error}=await db.auth.setSession({
+   access_token:result.session.access_token,
+   refresh_token:result.session.refresh_token
+  });
+  if(error)throw error;
   currentUser=data.user;
   await loadProfile();
+  if(!profile)throw new Error("Hesap profili yüklenemedi.");
   msg.textContent="Giriş başarılı.";
   showPage("account",document.querySelectorAll("nav button")[4]);
+ }catch(e){msg.textContent=e.message||"Giriş yapılamadı.";}
+ finally{button.disabled=false;}
 }
 
 async function loadProfile(){
-  if(!currentUser)return;
-
-  const {data,error}=await db.from("profiles")
-    .select("username,balance,is_admin")
-    .eq("id",currentUser.id).maybeSingle();
-
-  if(error){
-    console.error(error);
-    return;
-  }
-
-  profile=data;
-
-  if(!profile){
-    document.getElementById("accountName").textContent="Profil henüz oluşmadı. Biraz sonra tekrar giriş yap.";
-    return;
-  }
-
-  document.getElementById("accountName").textContent="Hoş geldin, "+profile.username;
-  document.getElementById("accountBalance").textContent=profile.balance+" sanal puan";
-  document.getElementById("topBalance").textContent=profile.balance;
-  document.getElementById("adminInfo").textContent=profile.is_admin
-    ?"Yönetici hesabı doğrulandı. Yönetim işlemleri henüz etkin değil."
-    :"Bu hesap yönetici yetkisine sahip değil.";
-
-  updateCouponSummary();
+ if(!currentUser)return;
+ const {data,error}=await db.from("profiles")
+  .select("username,balance,is_admin,active")
+  .eq("id",currentUser.id).maybeSingle();
+ if(error){console.error(error);throw error;}
+ profile=data;
+ if(!profile)return;
+ if(profile.active===false){
+  await db.auth.signOut();currentUser=null;profile=null;
+  throw new Error("Hesabın devre dışı bırakılmış.");
+ }
+ document.getElementById("accountName").textContent="Hoş geldin, "+profile.username;
+ document.getElementById("accountBalance").textContent=profile.balance+" sanal puan";
+ document.getElementById("topBalance").textContent=Number(profile.balance).toLocaleString("tr-TR")+" sanal puan";
+ updateCouponSummary();
 }
 
 async function logout(){
-  await db.auth.signOut();
-  currentUser=null;
-  profile=null;
-
-  document.getElementById("accountName").textContent="Giriş yapılmadı.";
-  document.getElementById("accountBalance").textContent="-";
-  document.getElementById("topBalance").textContent="1000";
-  document.getElementById("couponBalance").textContent="Giriş gerekli";
-  document.getElementById("couponHistory").innerHTML=
-    '<p class="muted">Kupon geçmişini görmek için giriş yapmalısın.</p>';
-
-  showPage("home",document.querySelector("nav button"));
+ await db.auth.signOut();
+ currentUser=null;profile=null;
+ document.getElementById("accountName").textContent="Giriş yapılmadı.";
+ document.getElementById("accountBalance").textContent="-";
+ document.getElementById("topBalance").textContent="Giriş gerekli";
+ document.getElementById("couponBalance").textContent="Giriş gerekli";
+ document.getElementById("couponHistory").innerHTML='<p class="muted">Kupon geçmişini görmek için giriş yapmalısın.</p>';
+ showPage("home",document.querySelector("nav button"));
 }
 
-db.auth.getSession().then(async({data})=>{
-  if(data.session){
-    currentUser=data.session.user;
-    await loadProfile();
-    await loadCouponHistory();
+/* Güvenli yönetim istekleri */
+async function adminRequest(method="GET",body=null){
+ const {data}=await db.auth.getSession();
+ const token=data.session?.access_token;
+ if(!token)throw new Error("Önce giriş yapmalısın.");
+ const r=await fetch("/api/admin/users",{
+  method,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
+  ...(body?{body:JSON.stringify(body)}:{})
+ });
+ const result=await r.json();
+ if(!r.ok)throw new Error(result.error||"İşlem başarısız.");
+ return result;
+}
+
+async function loadAdminPanel(){
+ const box=document.getElementById("adminContent");
+ if(!currentUser||!profile||profile.is_admin!==true){
+  box.innerHTML='<p>Bu bölüme yalnızca yönetici erişebilir.</p><p class="muted">Yönetici hesabıyla giriş yapmalısın.</p>';
+  return;
+ }
+ box.innerHTML=`
+  <h3>Yeni Kullanıcı Oluştur</h3>
+  <label>Kullanıcı adı</label>
+  <input id="newUsername" placeholder="Örn: oyuncu01">
+  <label>Şifre</label>
+  <input id="newPassword" type="password" placeholder="En az 6 karakter">
+  <label>Başlangıç sanal puanı</label>
+  <input id="newBalance" type="number" min="0" value="1000">
+  <button class="primary" onclick="createAdminUser()">Hesap Oluştur</button>
+  <p id="createMessage" class="message"></p>
+  <hr style="border-color:#344762;margin:24px 0">
+  <h3>Kullanıcı Yönetimi</h3>
+  <button class="primary" onclick="loadAdminUsers()">Listeyi Yenile</button>
+  <div id="adminUsers">Kullanıcılar yükleniyor...</div>
+ `;
+ await loadAdminUsers();
+}
+
+async function createAdminUser(){
+ const msg=document.getElementById("createMessage");
+ const username=document.getElementById("newUsername").value.trim();
+ const password=document.getElementById("newPassword").value;
+ const balance=Number(document.getElementById("newBalance").value);
+ if(!/^[a-z0-9_]{3,20}$/i.test(username)){msg.textContent="Kullanıcı adı 3-20 karakter olmalı.";return;}
+ if(password.length<6||!Number.isSafeInteger(balance)||balance<0){msg.textContent="Şifre en az 6 karakter, bakiye sıfır veya üzeri olmalı.";return;}
+ msg.textContent="Hesap oluşturuluyor...";
+ try{
+  await adminRequest("POST",{action:"create",username,password});
+  const result=await adminRequest("GET");
+  const created=result.users.find(u=>String(u.username).toLowerCase()===username.toLowerCase());
+  if(!created)throw new Error("Hesap açıldı ancak profil henüz listede görünmüyor. Listeyi yenile.");
+  if(balance!==Number(created.balance)){
+   await adminRequest("POST",{action:"update",id:created.id,balance});
   }
+  msg.textContent="Kullanıcı başarıyla oluşturuldu.";
+  document.getElementById("newUsername").value="";
+  document.getElementById("newPassword").value="";
+  document.getElementById("newBalance").value="1000";
+  await loadAdminUsers();
+ }catch(e){msg.textContent=e.message;}
+}
+
+async function loadAdminUsers(){
+ const box=document.getElementById("adminUsers");
+ if(!box)return;
+ box.textContent="Kullanıcılar yükleniyor...";
+ try{
+  const result=await adminRequest("GET");
+  if(!result.users.length){box.innerHTML='<p class="muted">Henüz kullanıcı yok.</p>';return;}
+  box.innerHTML=result.users.map(u=>{
+   const self=u.id===currentUser.id,active=u.active!==false;
+   return `<div class="admin-user">
+    <strong>${escapeHTML(u.username||"İsimsiz")}</strong>
+    ${u.is_admin?'<span class="status">Yönetici</span>':""}
+    <p class="muted">Bakiye: <strong>${Number(u.balance).toLocaleString("tr-TR")}</strong> sanal puan</p>
+    <p><span class="status">${active?"Aktif":"Pasif"}</span></p>
+    ${self?'<small>Kendi yönetici hesabın</small>':`
+     <div class="admin-actions">
+      <input type="number" min="0" id="balance-${escapeHTML(u.id)}" value="${Number(u.balance)}">
+      <button class="primary" onclick="updateAdminBalance('${escapeHTML(u.id)}')">Bakiyeyi Kaydet</button>
+      <button class="${active?"remove":"primary"}" onclick="toggleAdminUser('${escapeHTML(u.id)}',${!active})">${active?"Hesabı Kapat":"Hesabı Aç"}</button>
+     </div>`}
+   </div>`;
+  }).join("");
+ }catch(e){box.textContent=e.message;}
+}
+
+async function updateAdminBalance(id){
+ const input=document.getElementById("balance-"+id),balance=Number(input.value);
+ if(!Number.isSafeInteger(balance)||balance<0){alert("Geçerli bir bakiye gir.");return;}
+ try{
+  await adminRequest("POST",{action:"update",id,balance});
+  alert("Bakiye güncellendi.");
+  await loadAdminUsers();
+ }catch(e){alert(e.message);}
+}
+
+async function toggleAdminUser(id,active){
+ if(!confirm(active?"Hesap açılsın mı?":"Hesap kapatılsın mı?"))return;
+ try{
+  await adminRequest("POST",{action:"status",id,active});
+  await loadAdminUsers();
+ }catch(e){alert(e.message);}
+}
+
+/* Oturum kontrolü ve başlangıç */
+db.auth.getSession().then(async({data})=>{
+ if(data.session){
+  currentUser=data.session.user;
+  try{await loadProfile();await loadCouponHistory();}
+  catch(e){console.error(e);}
+ }
 });
 
 loadLive();
 loadUpcoming();
 renderCoupon();
-
-// API ücretsiz kullanım sınırını korumak için otomatik yenileme aralıkları.
 setInterval(loadLive,5*60*1000);
 setInterval(loadUpcoming,30*60*1000);
 </script>
