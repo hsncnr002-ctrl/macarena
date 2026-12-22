@@ -56,10 +56,23 @@ export default async function handler(req, res) {
     const data = await response.json();
 
     if (!response.ok || (data.errors && Object.keys(data.errors).length > 0)) {
+      const errorKeys = data.errors && typeof data.errors === "object"
+        ? Object.keys(data.errors)
+        : [];
+      console.error("API-Football fixture error:", {
+        status: response.status,
+        errors: data.errors,
+        message: data.message
+      });
       return res.status(200).json({
         success: false,
         type,
         error: "Maç verisi şu anda alınamıyor.",
+        diagnostic: {
+          httpStatus: response.status,
+          errorFields: errorKeys,
+          message: typeof data.message === "string" ? data.message : null
+        },
         matches: []
       });
     }
